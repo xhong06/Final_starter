@@ -74,6 +74,19 @@ private:
 
     std::vector<T> data_;
     Less           less_;
+
+    void sift_up(std::size_t i) { 
+        if(i == 0) return;
+
+        std::size_t parent_index = (i-1)/2;
+
+        if(less_(data_[i], data_[parent_index])) {
+            std::swap(data_[i], data_[parent_index]);
+            sift_up(parent_index);
+        }
+        
+    }
+
 };
 
 // Returns the k LARGEST items of `items` (by `less`), largest first.

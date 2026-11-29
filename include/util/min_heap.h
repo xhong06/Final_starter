@@ -87,6 +87,32 @@ private:
         
     }
 
+    void sift_down(std::size_t i) {
+        std::size_t c1 = 2*i+1;
+        std::size_t c2 = 2*i+2;
+
+        if(c1 >= data_.size()) return;
+        else if(c2 >= data_.size()) {
+            if(less_(data_[c1],data_[i])) {
+                std::swap(data_[c1], data_[i]);
+                sift_down(c1);
+            }
+        } else if(c2 < data_.size()) {
+            if(less_(data_[c1],data_[c2])) {
+                if(less_(data_[c1],data_[i])) {
+                    std::swap(data_[c1], data_[i]);
+                    sift_down(c1);
+                }
+            } else {
+                if(less_(data_[c2],data_[i])) {
+                    std::swap(data_[c2], data_[i]);
+                    sift_down(c2);
+                }
+            }
+        }
+
+    }
+
 };
 
 // Returns the k LARGEST items of `items` (by `less`), largest first.

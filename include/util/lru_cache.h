@@ -54,8 +54,17 @@ public:
         // with map_.end(). Do NOT use map_[key] to look up: on a miss it
         // INSERTS the key (with a nullptr node), size() grows, and a later
         // put() crashes far away from the real bug.
-        (void)key;
-        return nullptr;
+        
+        auto it = map_.find(key);
+        if(it == map_.end()) {
+            stats_.misses++;
+            return nullptr;
+        } else {
+            stats_.hits++;
+            move_to_front(it->second);
+            return &it->second->value;
+        }
+        
     }
 
     // Key present: replaces its value and marks it most recently used (no
@@ -70,8 +79,25 @@ public:
         // heap-use-after-free (ASan may show it as a SEGV inside hashtable
         // code: look for the first stack frame in lru_cache.h).
         // Clue: create nodes with  new Node{key, std::move(value), nullptr, nullptr}.
-        (void)key;
-        (void)value;
+        if(capacity() == 0) return;
+        else {
+            auto it = map_.find(key);
+            if(it == map_.end()) {
+                if(size() == capacity()) {
+                    auto victim = tail_;
+                    erase(victim->key);
+                    stats_.evictions++;
+                }
+
+                auto node = new Node{key, std::move(value), nullptr, nullptr}; 
+                push_front(node);
+                map_[key] = node;
+
+            } else {
+                it->second->value = std::move(value);
+                move_to_front(it->second);
+            }   
+        }
     }
 
     // True if the key is cached. Does NOT change recency or stats.
@@ -80,15 +106,23 @@ public:
         // Clue: this function is const, so map_[key] does not even compile
         // ("discards qualifiers"). Use map_.find(key) != map_.end() or
         // map_.count(key).
-        (void)key;
-        return false;
+        if(map_.find(key) == map_.end()) return false;
+        else return true;
     }
 
     // Removes the key if present (not an eviction). Returns whether it was.
     bool erase(const Key& key) {
         // TODO
-        (void)key;
-        return false;
+        auto it = map_.find(key);
+        if(it == map_.end()) {
+            return false;
+        } else {
+            Node* node = it->second;
+            unlink(node);
+            map_.erase(it);
+            delete node;
+            return true;
+        }
     }
 
     // Removes every entry. Stats are kept.
@@ -97,6 +131,16 @@ public:
         // Clue: save n->next in a local BEFORE  delete n;  a loop like
         //   for (Node* n = head_; n; n = n->next) delete n;
         // reads n->next from freed memory.
+        Node* n = head_;
+        while(n != nullptr) {
+            Node* temp = n->next;
+            delete n;
+            n = temp;
+        }
+
+        map_.clear();
+        head_ = nullptr;
+        tail_ = nullptr;
     }
 
     std::size_t size() const noexcept { return map_.size(); }
@@ -146,6 +190,27 @@ private:
         }
     }
 
-    
+    void push_front(Node* n) {
+        if(head_ == nullptr && tail_ == nullptr) {
+            head_ = n;
+            tail_ = n;
+        } else {
+            n->prev = nullptr;
+            n->next = head_;
+            head_->prev = n;
+            head_ = n;
+        }
+        
+    }
+
+    void move_to_front(Node* n){
+        if(head_ == n) {
+            return;
+        } else {
+            unlink(n);
+            push_front(n);
+        }
+
+    }
 
 };

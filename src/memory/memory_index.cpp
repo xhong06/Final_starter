@@ -4,7 +4,7 @@
 
 MemoryIndex::~MemoryIndex() {
     // TODO: free every node (post-order: both children before the node).
-    (void)root_;
+    clear();
 }
 
 bool MemoryIndex::insert(MemoryRecord rec) {
@@ -87,12 +87,23 @@ void MemoryIndex::clear() {
     // TODO
     // Clue: after freeing the nodes, set root_ = nullptr and count_ = 0, or
     // the destructor frees them a second time.
-
+    destroy(root_);
+    root_ = nullptr;
+    count_ = 0;
 }
 
 
 void MemoryIndex::destroy(Node* n){
     
+    if(n == nullptr) return;
+    
+    if(n->left == nullptr && n->right == nullptr) {
+        delete n;
+        return;
+    }
+    destroy(n->left);
+    destroy(n->right);
+    delete n;
 }
 
 std::size_t MemoryIndex::height_of(const Node* n){

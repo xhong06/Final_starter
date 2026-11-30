@@ -154,8 +154,23 @@ std::vector<T> top_k(const std::vector<T>& items, std::size_t k, Less less = Les
     //    heap.top() < item.  Read less(a, b) as "a is WORSE than b": the heap
     //    keeps the k best items with the worst of them on top.
     //  * std::reverse (from <algorithm>) flips a vector.
-    (void)items;
-    (void)k;
-    (void)less;
-    return {};
+    std::vector<T> result;
+    if(k == 0) return {};
+    MinHeap<T, Less> heap(less);
+    for(const T& item : items) {
+        if(heap.size() < k) {
+            heap.push(item);
+        } else {
+            if(less(heap.top(),item)) {
+                heap.pop();
+                heap.push(item);
+            }
+        }
+    }
+
+    while(!heap.empty()) {
+        result.push_back(heap.pop());
+    } 
+    std::reverse(result.begin(),result.end());
+    return result;
 }

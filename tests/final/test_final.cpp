@@ -299,6 +299,20 @@ TEST(lru_erases) {
     
 }
 
+TEST(lru_erase_only) {
+    LruCache<std::string, int> c(1);
+    c.put("c", 3);           
+    REQUIRE(c.contains("c"));
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"c"}));
+    CHECK(c.erase("c"));
+    CHECK(!(c.erase("c")));
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{}));
+    c.put("c", 3);
+    REQUIRE(c.contains("c"));
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"c"}));
+    
+}
+
 TEST(lru_capacities) {
     LruCache<std::string, int> c(0);
     c.put("c", 3);

@@ -132,4 +132,20 @@ private:
     Node*       tail_ = nullptr;
     std::size_t capacity_;
     Stats       stats_;
+    void unlink(Node* n) {
+        if(n->prev != nullptr) {
+            n->prev->next = n->next;
+        } else {
+            head_ = n->next;
+        }
+
+        if(n->next != nullptr) {
+            n->next->prev = n->prev;
+        } else {
+            tail_ = n->prev;
+        }
+    }
+
+    
+
 };

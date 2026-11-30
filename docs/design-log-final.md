@@ -13,6 +13,9 @@
 ## 2. Heap and top_k
 <!-- Why is top_k O(n log k)? One measurement against a full sort. -->
 
+top_k(k=10): 0.109956 ms
+std::sort: 4.78911 ms
+
 ## 3. BST height
 <!-- Your printed heights for ids 1..1000 inserted in order vs. shuffled.
      Why do sequential ids degenerate the tree, what does it do to find(),

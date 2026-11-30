@@ -52,3 +52,20 @@ void MemoryIndex::clear() {
     // Clue: after freeing the nodes, set root_ = nullptr and count_ = 0, or
     // the destructor frees them a second time.
 }
+
+
+void MemoryIndex::destroy(Node* n){
+    
+}
+
+std::size_t MemoryIndex::height_of(const Node* n){
+
+}
+
+void MemoryIndex::in_order(const Node* n, const std::function<void(const MemoryRecord&)> fn){
+
+}
+
+// auto MemoryIndex::remove_node(Node* n, std::uint64_t id, bool* removed){
+
+// }

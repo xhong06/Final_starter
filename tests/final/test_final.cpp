@@ -274,9 +274,148 @@ TEST(heap_random_vs_sort) {
     CHECK_EQ(result, copy);
 }
 
+//========================================
+// MORE LRU TESTS
+//========================================
 
+TEST(lru_erases) {
+    LruCache<std::string, int> c(3);
+    c.put("c", 3);
+    c.put("b", 2);
+    c.put("a", 1);                    
+    REQUIRE(c.contains("a"));
+    c.erase("a");
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"b", "c"}));
 
+    c.put("a", 1);
+    REQUIRE(c.contains("b"));
+    c.erase("b");
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"a", "c"}));
+    
+    c.put("b", 2);
+    REQUIRE(c.contains("c"));
+    c.erase("c");
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"b", "a"}));
+    
+}
 
+TEST(lru_capacities) {
+    LruCache<std::string, int> c(0);
+    c.put("c", 3);
+    c.put("b", 2);
+    c.put("a", 1);                    
+    REQUIRE(!(c.contains("c")));
+    REQUIRE(!(c.contains("b")));
+    REQUIRE(!(c.contains("a")));
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{}));
+    CHECK_EQ(c.size(), std::size_t{0});
+    CHECK_EQ(c.capacity(), std::size_t{0});
+
+    LruCache<std::string, int> c1(1);
+    c1.put("c", 3);
+    REQUIRE((c1.contains("c")));
+    c1.put("b", 2);
+    c1.put("a", 1);                    
+    REQUIRE(!(c1.contains("c")));
+    REQUIRE(!(c1.contains("b")));
+    REQUIRE((c1.contains("a")));
+    CHECK_EQ(c1.stats().evictions, std::size_t{2});
+    CHECK_EQ(c1.keys_mru_to_lru(), (std::vector<std::string>{"a"}));
+    CHECK_EQ(c1.size(), std::size_t{1});
+    CHECK_EQ(c1.capacity(), std::size_t{1});
+}
+
+TEST(lru_get_refresh_recency) {
+    LruCache<std::string, int> c(3);
+    c.put("a", 1);
+    c.put("b", 3);
+    c.put("c", 5);
+    CHECK_EQ(c.size(), std::size_t{3});
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"c", "b", "a"}));
+    const int* val = c.get("a");
+    CHECK_EQ(*val, 1);   
+    c.put("d", 7);
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"d", "a", "c"}));
+    
+}
+
+TEST(lru_update_key_val) {
+    LruCache<std::string, int> c(2);
+    c.put("b", 2);  
+    c.put("a", 1);
+    CHECK_EQ(c.size(), std::size_t{2});
+    const int* val = c.get("a");
+    CHECK_EQ(*val, 1);   
+    c.put("a", 3);      
+    val = c.get("a");             
+    CHECK_EQ(c.size(), std::size_t{2});
+    CHECK_EQ(*val, 3);
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"a", "b"}));
+    CHECK_EQ(c.stats().evictions, std::size_t{0});
+}
+
+TEST(lru_stats_counts) {
+    LruCache<std::string, int> c(2);
+    c.put("a", 1);
+    c.put("b", 2);
+    c.get("a");
+    c.get("z");
+    c.put("c", 3);
+    c.get("b");
+    CHECK_EQ(c.stats().hits, std::size_t{1});
+    CHECK_EQ(c.stats().evictions, std::size_t{1});
+    CHECK_EQ(c.stats().misses, std::size_t{2});
+    c.put("a", 3); 
+    CHECK_EQ(c.stats().hits, std::size_t{1});
+    CHECK_EQ(c.stats().evictions, std::size_t{1});
+    CHECK_EQ(c.stats().misses, std::size_t{2});
+}
+
+TEST(lru_contains_no_side_effects) {
+    LruCache<std::string, int> c(2);
+    c.put("a", 1);
+    c.put("b", 2);
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"b","a"}));
+    CHECK_EQ(c.stats().hits, std::size_t{0});
+    CHECK_EQ(c.stats().evictions, std::size_t{0});
+    CHECK_EQ(c.stats().misses, std::size_t{0});
+    REQUIRE((c.contains("a")));
+    CHECK_EQ(c.stats().hits, std::size_t{0});
+    CHECK_EQ(c.stats().evictions, std::size_t{0});
+    CHECK_EQ(c.stats().misses, std::size_t{0});
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"b","a"}));
+    REQUIRE(!(c.contains("z")));
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"b","a"}));
+    c.put("z", 2);
+    REQUIRE((c.contains("z")));
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"z","b"}));
+
+}
+
+TEST(lru_clear_then_reuse) {
+    LruCache<std::string, int> c(3);
+    c.put("a", 1);
+    c.put("b", 2);
+    c.put("z", 3);
+    CHECK_EQ(c.size(), std::size_t{3});
+    CHECK_EQ(c.capacity(), std::size_t{3});
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"z","b","a"}));
+    CHECK_EQ(c.stats().hits, std::size_t{0});
+    CHECK_EQ(c.stats().evictions, std::size_t{0});
+    CHECK_EQ(c.stats().misses, std::size_t{0});
+    c.clear();
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{}));
+    CHECK_EQ(c.stats().hits, std::size_t{0});
+    CHECK_EQ(c.stats().evictions, std::size_t{0});
+    CHECK_EQ(c.stats().misses, std::size_t{0});
+    CHECK_EQ(c.capacity(), std::size_t{3});
+    CHECK_EQ(c.size(), std::size_t{0});
+    c.put("a", 1);
+    c.put("b", 2);
+    c.put("z", 3);
+    CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"z","b","a"}));
+
+}
 
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

@@ -38,11 +38,14 @@
 #include "util/lru_cache.h"
 #include "util/min_heap.h"
 
+#include <iostream>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
+#include <stdexcept>
+#include <random>
 
 // =========================================================================
 // Memory — 4 examples
@@ -192,5 +195,88 @@ TEST(index_ranking_and_ties) {
 // =========================================================================
 // Your tests (at least 12 more). Spec §8 lists what they must cover.
 // =========================================================================
+
+
+//========================================
+// MORE HEAP TESTS
+//========================================
+TEST(heap_top_on_empty) {
+    MinHeap<int> h;
+    CHECK(h.empty());
+    
+    // Expected error when using top() on an empty heap
+    bool threw1 = false;
+    try {
+        h.top();
+    } catch (const std::out_of_range&) {
+        threw1 = true;
+    }
+    REQUIRE(threw1);
+
+    // Expected error when popping an empty heap
+    MinHeap<int> h2;
+    bool threw2 = false;
+    try {
+        h2.pop();
+    } catch (const std::out_of_range&) {
+        threw2 = true;
+    }
+    REQUIRE(threw2);
+
+    // Expected error when popping a heap past its empty-point
+    MinHeap<int> h3;
+    h3.push(73);
+    h3.pop();
+    bool threw3 = false;
+    try {
+        h3.pop();
+    } catch (const std::out_of_range&) {
+        threw3 = true;
+    }
+    REQUIRE(threw3);
+}
+
+TEST(heap_k_is_0) {
+    std::vector<int> items = {5, 1, 4, 2, 3};
+    std::vector<int> result = top_k(items, 0);
+    CHECK_EQ(result, std::vector<int>{});
+    
+}
+
+TEST(heap_k_greater_than_n) {
+    std::vector<int> items = {5, 1, 4, 2, 3};
+    std::vector<int> result = top_k(items, 10);
+    CHECK_EQ(result, (std::vector<int>{5,4,3,2,1}));
+    
+}
+
+TEST(heap_random_vs_sort) {
+    std::vector<int> items(100000);
+    std::mt19937 rng(42);
+    std::uniform_int_distribution<int> dist(0, 1000000);
+    for (int i = 0; i < 100000; i++) {
+        int x = dist(rng);
+        items[i] = x;
+    }
+    std::vector<int> copy = items;
+    auto t0 = std::chrono::steady_clock::now();
+    std::vector<int> result = top_k(items, 10);
+    auto t1 = std::chrono::steady_clock::now();
+    double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+    std::cout << "top_k(k=10): " << ms << " ms\n";
+    
+    auto t2 = std::chrono::steady_clock::now();
+    std::sort(copy.begin(), copy.end(), std::greater<int>());
+    copy.resize(10);
+    auto t3 = std::chrono::steady_clock::now();
+    double ms2 = std::chrono::duration<double, std::milli>(t3 - t2).count();
+    std::cout << "std::sort: " << ms2 << " ms\n";
+    CHECK_EQ(result, copy);
+}
+
+
+
+
+
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

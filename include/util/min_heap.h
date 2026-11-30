@@ -37,13 +37,21 @@ public:
         // Clue: compare with less_(a, b), never a < b. Some element types
         // (e.g. the provided memory_store.cpp's Scored struct) have no
         // operator<, and a min-heap of std::greater must still work.
-        (void)value;
+
+        data_.push_back(value);
+        if(data_.empty()) {
+            return;
+        } else {
+            sift_up(data_.size()-1);
+        }
+        
     }
 
     // The smallest element. Throws std::out_of_range if empty. O(1).
     const T& top() const {
-        // TODO
-        throw std::out_of_range("MinHeap::top not implemented");
+        
+        if(data_[0] == nullptr) throw std::out_of_range("MinHeap::top not implemented");
+        else return data_.front();
     }
 
     // Removes and returns the smallest element. Throws std::out_of_range if

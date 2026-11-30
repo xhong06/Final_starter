@@ -86,6 +86,6 @@ private:
 
     static void destroy(Node* n);
     static std::size_t height_of(const Node* n);
-    static void in_order(const Node* n, const std::function<void(const MemoryRecord&)> fn);
+    void in_order(const Node* n, const std::function<void(const MemoryRecord&)>& fn) const;
     static Node* remove_node(Node* n, std::uint64_t id, bool* removed);
 };

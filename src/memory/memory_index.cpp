@@ -3,16 +3,10 @@
 #include "memory/memory_index.h"
 
 MemoryIndex::~MemoryIndex() {
-    // TODO: free every node (post-order: both children before the node).
     clear();
 }
 
 bool MemoryIndex::insert(MemoryRecord rec) {
-    // TODO: walk down from root_ (smaller ids left, larger right). Equal id:
-    // return false and change nothing. Otherwise attach a new Node where the
-    // walk fell off the tree, ++count_, return true.
-    // Clue: memory ids arrive as 1, 2, 3, ..., so the tree is one long right
-    // spine. A loop handles 5,000 nodes easily; so does recursion.
     if(root_ == nullptr) {
         root_ = new Node{std::move(rec), nullptr, nullptr};
         ++count_;
@@ -74,19 +68,14 @@ bool MemoryIndex::remove(std::uint64_t id) {
 std::size_t MemoryIndex::size() const noexcept { return count_; }
 
 std::size_t MemoryIndex::height() const {
-    // TODO: empty tree = 0, one node = 1, otherwise 1 + the taller child.
     return height_of(root_);
 }
 
 void MemoryIndex::for_each_in_order(const std::function<void(const MemoryRecord&)>& fn) const {
-    // TODO: left subtree, then fn(node->rec), then right subtree.
-    (void)fn;
+    in_order(root_,fn);
 }
 
 void MemoryIndex::clear() {
-    // TODO
-    // Clue: after freeing the nodes, set root_ = nullptr and count_ = 0, or
-    // the destructor frees them a second time.
     destroy(root_);
     root_ = nullptr;
     count_ = 0;
@@ -117,10 +106,11 @@ std::size_t MemoryIndex::height_of(const Node* n){
     return greater_branch + 1;
 }
 
-void MemoryIndex::in_order(const Node* n, const std::function<void(const MemoryRecord&)> fn){
-    if(n->left == nullptr) {
-
-    }
+void MemoryIndex::in_order(const Node* n, const std::function<void(const MemoryRecord&)>& fn) const{
+    if(n == nullptr) return;
+    in_order(n->left,fn);
+    fn(n->rec);
+    in_order(n->right,fn);
 }
 
 // auto MemoryIndex::remove_node(Node* n, std::uint64_t id, bool* removed){

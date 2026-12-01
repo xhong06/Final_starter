@@ -479,4 +479,39 @@ TEST(bst_in_order_sorted) {
     
 }
 
+TEST(bst_height_hand_drawn) {
+    MemoryIndex t0;
+    CHECK_EQ(t0.height(), std::size_t{0});
+    // t0:      
+    //                    deepest path __ : height 0
+    MemoryIndex t1;
+    for (std::uint64_t id : {50}) REQUIRE(t1.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    CHECK_EQ(t1.height(), std::size_t{1});
+    // t1:      50
+    //                    deepest path 50: height 1
+
+    MemoryIndex t2;
+    for (std::uint64_t id : {50, 30, 70, 60, 80, 40, 20}) REQUIRE(t2.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    CHECK_EQ(t2.height(), std::size_t{3});
+    // t2:      50
+    //        /    \
+    //      30      70
+    //     /  \    /  \
+    //   20   40  60  80
+    //                    deepest path 50-70-60: height 3
+
+
+    MemoryIndex t3;
+    for (std::uint64_t id : {50, 30, 70, 60, 65}) REQUIRE(t3.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    CHECK_EQ(t3.height(), std::size_t{4});
+    // t3:      50
+    //        /    \
+    //      30      70
+    //             /
+    //           60
+    //             \
+    //              65      deepest path 50-70-60-65: height 4
+    
+}
+
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

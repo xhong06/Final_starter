@@ -46,6 +46,8 @@
 #include <vector>
 #include <stdexcept>
 #include <random>
+#include <numeric>
+#include <algorithm>
 
 // =========================================================================
 // Memory — 4 examples
@@ -460,5 +462,21 @@ TEST(bst_insert_find_duplicate) {
     CHECK_EQ(t.size(), std::size_t{7});
 }
 
+TEST(bst_in_order_sorted) {
+    MemoryIndex t;
+    std::vector<std::uint64_t> ids(200);
+    std::iota(ids.begin(),ids.end(), std::uint64_t{1});
+    std::vector<std::uint64_t> expected(200);
+    std::iota(expected.begin(),expected.end(), std::uint64_t{1});
+    std::mt19937 rng(42);
+    std::shuffle(ids.begin(),ids.end(), rng);
+
+    for (std::uint64_t id : ids) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    CHECK_EQ(t.size(), std::size_t{200});
+    std::vector<std::uint64_t> ids_ordered;
+    t.for_each_in_order([&](const MemoryRecord& r) { ids_ordered.push_back(r.id); });
+    CHECK_EQ(ids_ordered, expected);
+    
+}
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

@@ -488,36 +488,18 @@ TEST(bst_in_order_sorted) {
 TEST(bst_height_hand_drawn) {
     MemoryIndex t0;
     CHECK_EQ(t0.height(), std::size_t{0});
-    // t0:      
-    //                    deepest path __ : height 0
+    
     MemoryIndex t1;
     for (std::uint64_t id : {50}) REQUIRE(t1.insert(MemoryRecord{id, "m" + std::to_string(id)}));
     CHECK_EQ(t1.height(), std::size_t{1});
-    // t1:      50
-    //                    deepest path 50: height 1
-
+    
     MemoryIndex t2;
     for (std::uint64_t id : {50, 30, 70, 60, 80, 40, 20}) REQUIRE(t2.insert(MemoryRecord{id, "m" + std::to_string(id)}));
     CHECK_EQ(t2.height(), std::size_t{3});
-    // t2:      50
-    //        /    \
-    //      30      70
-    //     /  \    /  \
-    //   20   40  60  80
-    //                    deepest path 50-70-60: height 3
-
-
+    
     MemoryIndex t3;
     for (std::uint64_t id : {50, 30, 70, 60, 65}) REQUIRE(t3.insert(MemoryRecord{id, "m" + std::to_string(id)}));
     CHECK_EQ(t3.height(), std::size_t{4});
-    // t3:      50
-    //        /    \                                      
-    //      30      70
-    //             /
-    //           60
-    //             \ 
-    //              65      deepest path 50-70-60-65: height 4
-    
 }
 
 TEST(bst_remove_three_cases) {
@@ -577,7 +559,28 @@ TEST(bst_remove_missing_and_empty) {
 
     REQUIRE(t.insert(MemoryRecord{100, "m" + std::to_string(100)}));
     CHECK_EQ(t.size(), std::size_t{1});
-    
-
 }
+
+TEST(bst_height_sequential_vs_shuffled) {
+    MemoryIndex t;
+    std::vector<std::uint64_t> ids(1000);
+    std::iota(ids.begin(),ids.end(), std::uint64_t{1});
+    for (std::uint64_t id : ids) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    CHECK_EQ(t.size(), std::size_t{1000});
+    CHECK_EQ(t.height(), std::size_t{1000});
+    std::cout << "Tree A height: " << t.height() << "\n";
+
+    MemoryIndex t2;
+    std::vector<std::uint64_t> ids2(1000);
+    std::iota(ids2.begin(),ids2.end(), std::uint64_t{1});
+    std::mt19937 rng(42);
+    std::shuffle(ids2.begin(),ids2.end(), rng);
+    for (std::uint64_t id : ids2) REQUIRE(t2.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    CHECK_EQ(t2.size(), std::size_t{1000});
+    CHECK(t2.height() < std::size_t{100});
+    std::cout << "Tree B height: " << t2.height() << "\n";
+
+    
+}
+
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

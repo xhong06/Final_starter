@@ -9,6 +9,8 @@ std::sort: 70.0911 ms
 ---- summary ----
   heap           5 /   5
   TOTAL          5 /   5
+
+  
 [PASS] heap_pops_in_order
 [PASS] heap_top_on_empty
 [PASS] heap_k_is_0
@@ -20,3 +22,12 @@ std::sort: 68.2909 ms
 ---- summary ----
   heap           5 /   5
   TOTAL          5 /   5
+
+
+Tree A height: 1000
+Tree B height: 22
+[PASS] bst_height_sequential_vs_shuffled
+
+---- summary ----
+  bst            1 /   1
+  TOTAL          1 /   1

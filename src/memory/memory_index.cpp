@@ -61,8 +61,10 @@ bool MemoryIndex::remove(std::uint64_t id) {
     // Clue: --count_ exactly once per successful remove. Counting inside
     // the helper AND here double-counts the two-children case.
     // Clue: when the removed node is the root, root_ itself must change.
-    (void)id;
-    return false;
+    bool removed = false;
+    root_ = remove_node(root_, id, &removed);
+    if(removed) --count_;
+    return removed;
 }
 
 std::size_t MemoryIndex::size() const noexcept { return count_; }
@@ -113,6 +115,63 @@ void MemoryIndex::in_order(const Node* n, const std::function<void(const MemoryR
     in_order(n->right,fn);
 }
 
-// auto MemoryIndex::remove_node(Node* n, std::uint64_t id, bool* removed){
+MemoryIndex::Node* MemoryIndex::remove_node(Node* n, std::uint64_t id, bool* removed){
+    // If root is null
+    if(n == nullptr) {
+        *removed = false;
+        return nullptr;
+    }   
 
-// }
+    // If id is on the right or left of the root, recursion until it is found
+    if(n->rec.id < id) {
+        n->right = remove_node(n->right, id, removed);
+        return n;
+    } else if(n->rec.id > id) {
+        n->left = remove_node(n->left, id, removed);
+        return n;
+    }
+
+    // When id is found, 
+    if(n->rec.id == id) {
+        // if leaf, delete node and return a nullptr
+        if(n->left == nullptr && n->right == nullptr) {
+            *removed = true;
+            delete n;
+            return nullptr;
+        }
+
+        // If single child, return the one child and delete the node
+        if(n->left == nullptr && n->right != nullptr) {
+            Node* temp = n->right;
+            *removed = true;
+            delete n;
+            return temp;
+        } else if(n->left != nullptr && n->right == nullptr) {
+            Node* temp = n->left;
+            *removed = true;
+            delete n;
+            return temp;
+        }
+
+        // If two children, find the successor, move its record into n, then remove the successor node from the right subtree
+        if(n->left != nullptr && n->right != nullptr) {
+            Node* traverse = n->right;
+            while(traverse->left != nullptr) {
+                traverse = traverse->left;
+            }
+            n->rec = std::move(traverse->rec);
+            n->right = remove_node(n->right, n->rec.id, removed);
+            *removed = true;
+            return n;
+        }
+    }
+
+    // Failsafe return
+    return n;
+
+
+
+
+}
+
+

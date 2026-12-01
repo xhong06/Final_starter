@@ -578,8 +578,82 @@ TEST(bst_height_sequential_vs_shuffled) {
     for (std::uint64_t id : ids2) REQUIRE(t2.insert(MemoryRecord{id, "m" + std::to_string(id)}));
     CHECK_EQ(t2.size(), std::size_t{1000});
     CHECK(t2.height() < std::size_t{100});
-    std::cout << "Tree B height: " << t2.height() << "\n";
+    std::cout << "Tree B height: " << t2.height() << "\n";   
+}
 
+//========================================
+// MORE CONTEXT TESTS
+//========================================
+
+TEST(ctx_drop_order) {
+    std::vector<ContextItem> items{
+        {Role::User, 10, false},       // 0  protected
+        {Role::Assistant, 10, false},  // 1
+        {Role::Tool, 10, false},       // 2  
+        {Role::User, 10, false},       // 3  
+        {Role::Assistant, 10, false},  // 4
+        {Role::Tool, 10, false},       // 5  
+        {Role::User, 10, false},       // 6  recent: protected
+    };
+    ContextPlan p = select_context(items, 70, 1);
+    CHECK_EQ(p.keep, (std::vector<std::size_t>{0, 1, 2, 3, 4, 5, 6}));
+    CHECK_EQ(p.total_tokens, std::size_t{70});
+    CHECK(!p.over_budget);
+
+
+    ContextPlan p2 = select_context(items, 50, 1);
+    CHECK_EQ(p2.keep, (std::vector<std::size_t>{0, 1, 3, 4, 6}));
+    CHECK_EQ(p2.total_tokens, std::size_t{50});
+    CHECK(!p2.over_budget);
+
+    ContextPlan p3 = select_context(items, 30, 1);
+    CHECK_EQ(p3.keep, (std::vector<std::size_t>{0, 3, 6}));
+    CHECK_EQ(p3.total_tokens, std::size_t{30});
+    CHECK(!p3.over_budget);
+
+    ContextPlan p4 = select_context(items, 15, 1);
+    CHECK_EQ(p4.keep, (std::vector<std::size_t>{6}));
+    CHECK_EQ(p4.total_tokens, std::size_t{10});
+    CHECK(!p4.over_budget);
+
+    ContextPlan p5 = select_context(items, 5, 1);
+    CHECK_EQ(p5.keep, (std::vector<std::size_t>{6}));
+    CHECK_EQ(p5.total_tokens, std::size_t{10});
+    CHECK(p5.over_budget);
+    
+}
+
+TEST(ctx_protected_survive) {
+    std::vector<ContextItem> items{
+        {Role::System, 100, false},    // 0
+        {Role::User, 10, false},       // 1
+        {Role::Assistant, 10, true},   // 2  
+        {Role::Tool, 10, false},       // 3  
+        {Role::User, 10, false},       // 4 recent: protected 
+    };
+    ContextPlan p = select_context(items, 0, 1);
+    CHECK_EQ(p.keep, (std::vector<std::size_t>{0, 2, 4}));
+    CHECK_EQ(p.total_tokens, std::size_t{120});
+    CHECK(p.over_budget);
+
+}
+
+TEST(ctx_edge_cases) {
+    std::vector<ContextItem> items{
+        {Role::System, 100, false},    // 0  recent: protected 
+        {Role::User, 10, false},       // 1  recent: protected 
+        {Role::Assistant, 10, true},   // 2  recent: protected 
+    };
+    ContextPlan p = select_context(items, 3, 10);
+    CHECK_EQ(p.keep, (std::vector<std::size_t>{0,1,2}));
+    CHECK_EQ(p.total_tokens, std::size_t{120});
+    CHECK(p.over_budget);
+
+    std::vector<ContextItem> empty_items{};
+    ContextPlan p2 = select_context(empty_items, 3, 10);
+    CHECK_EQ(p2.keep, (std::vector<std::size_t>{}));
+    CHECK_EQ(p2.total_tokens, std::size_t{0});
+    CHECK(!p2.over_budget);
     
 }
 

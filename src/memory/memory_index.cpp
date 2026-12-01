@@ -168,10 +168,6 @@ MemoryIndex::Node* MemoryIndex::remove_node(Node* n, std::uint64_t id, bool* rem
 
     // Failsafe return
     return n;
-
-
-
-
 }
 
 

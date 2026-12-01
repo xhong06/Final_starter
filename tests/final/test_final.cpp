@@ -91,6 +91,13 @@ TEST(bst_remove_two_children) {
     CHECK_EQ(t.size(), std::size_t{4});
 }
 
+// HELPER FUNCTION FOR BST
+std::vector<std::uint64_t> ids_in_order(const MemoryIndex& t) {
+    std::vector<std::uint64_t> out;
+    t.for_each_in_order([&](const MemoryRecord& r) { out.push_back(r.id); });
+    return out;
+}
+
 // Example 4 (ctx): the worked example in spec §4.4.
 TEST(ctx_spec_example) {
     std::vector<ContextItem> items{
@@ -429,6 +436,28 @@ TEST(lru_clear_then_reuse) {
     c.put("z", 3);
     CHECK_EQ(c.keys_mru_to_lru(), (std::vector<std::string>{"z","b","a"}));
 
+}
+
+//========================================
+// MORE BST TESTS
+//========================================
+
+TEST(bst_insert_find_duplicate) {
+    MemoryIndex t;
+    for (std::uint64_t id : {50, 30, 70, 60, 80, 40, 45}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    CHECK_EQ(t.size(), std::size_t{7});
+    std::vector<std::uint64_t> ids;
+    t.for_each_in_order([&](const MemoryRecord& r) { ids.push_back(r.id); });
+    CHECK_EQ(ids, (std::vector<std::uint64_t>{30, 40, 45, 50, 60, 70, 80}));
+    for (std::uint64_t id : {30, 40, 45, 50, 60, 70, 80}) {
+        const MemoryRecord* r = t.find(id);
+        REQUIRE(r != nullptr);
+        CHECK_EQ(r->id, id);
+    }
+    CHECK(t.find(55) == nullptr);
+    CHECK_EQ(t.find(45)->text, std::string("m45"));
+    REQUIRE(!(t.insert(MemoryRecord{30, "m30"})));
+    CHECK_EQ(t.size(), std::size_t{7});
 }
 
 

@@ -549,4 +549,35 @@ TEST(bst_remove_three_cases) {
     CHECK_EQ(t.size(), std::size_t{3});
 }
 
+TEST(bst_remove_missing_and_empty) {
+    MemoryIndex t;
+    for (std::uint64_t id : {50, 30, 70, 20, 40, 60, 80}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    CHECK_EQ(t.size(), std::size_t{7});
+    std::vector<std::uint64_t> ids;
+    t.for_each_in_order([&](const MemoryRecord& r) { ids.push_back(r.id); });
+    CHECK_EQ(ids, (std::vector<std::uint64_t>{20, 30, 40, 50, 60, 70, 80}));
+    
+    REQUIRE(!(t.remove(999)));
+    CHECK_EQ(t.size(), std::size_t{7});
+
+    for (std::uint64_t id : {50, 30, 70, 20, 40, 60, 80}) {
+        REQUIRE(t.remove(id));
+        REQUIRE(t.find(id) == nullptr);
+    }
+
+    CHECK_EQ(t.size(), std::size_t{0});
+    CHECK_EQ(t.height(), std::size_t{0});
+    CHECK_EQ(in_order_ids(t), (std::vector<std::uint64_t>{}));
+    
+    for (std::uint64_t id : {50, 30, 70, 20, 40, 60, 80}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    CHECK_EQ(t.size(), std::size_t{7});
+
+    t.clear();
+    CHECK_EQ(t.size(), std::size_t{0});
+
+    REQUIRE(t.insert(MemoryRecord{100, "m" + std::to_string(100)}));
+    CHECK_EQ(t.size(), std::size_t{1});
+    
+
+}
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

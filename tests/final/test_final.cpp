@@ -78,6 +78,19 @@ TEST(lru_evicts_least_recently_used) {
     CHECK_EQ(c.stats().evictions, std::size_t{1});
 }
 
+// HELPER FUNCTIONS FOR BST
+std::vector<std::uint64_t> ids_in_order(const MemoryIndex& t) {
+    std::vector<std::uint64_t> out;
+    t.for_each_in_order([&](const MemoryRecord& r) { out.push_back(r.id); });
+    return out;
+}
+
+static std::vector<std::uint64_t> in_order_ids(const MemoryIndex& t) {
+    std::vector<std::uint64_t> out;
+    t.for_each_in_order([&](const MemoryRecord& r) { out.push_back(r.id); });
+    return out;
+}
+
 // Example 3 (bst): removing a node with two children keeps the tree sorted,
 // keeps every other record, and lowers size() by exactly one.
 TEST(bst_remove_two_children) {
@@ -91,13 +104,6 @@ TEST(bst_remove_two_children) {
     REQUIRE(t.find(80) != nullptr);
     CHECK_EQ(t.find(80)->text, std::string("m80"));
     CHECK_EQ(t.size(), std::size_t{4});
-}
-
-// HELPER FUNCTION FOR BST
-std::vector<std::uint64_t> ids_in_order(const MemoryIndex& t) {
-    std::vector<std::uint64_t> out;
-    t.for_each_in_order([&](const MemoryRecord& r) { out.push_back(r.id); });
-    return out;
 }
 
 // Example 4 (ctx): the worked example in spec §4.4.
@@ -505,13 +511,42 @@ TEST(bst_height_hand_drawn) {
     for (std::uint64_t id : {50, 30, 70, 60, 65}) REQUIRE(t3.insert(MemoryRecord{id, "m" + std::to_string(id)}));
     CHECK_EQ(t3.height(), std::size_t{4});
     // t3:      50
-    //        /    \
+    //        /    \                                      
     //      30      70
     //             /
     //           60
-    //             \
+    //             \ 
     //              65      deepest path 50-70-60-65: height 4
     
+}
+
+TEST(bst_remove_three_cases) {
+    MemoryIndex t;
+    for (std::uint64_t id : {50, 30, 70, 20, 40, 60, 80}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    CHECK_EQ(t.size(), std::size_t{7});
+    std::vector<std::uint64_t> ids;
+    t.for_each_in_order([&](const MemoryRecord& r) { ids.push_back(r.id); });
+    CHECK_EQ(ids, (std::vector<std::uint64_t>{20, 30, 40, 50, 60, 70, 80}));
+    
+    REQUIRE(t.remove(20));
+    REQUIRE(t.find(20) == nullptr);
+    CHECK_EQ(t.size(), std::size_t{6});
+    CHECK_EQ(in_order_ids(t), (std::vector<std::uint64_t>{30, 40, 50, 60, 70, 80}));
+    
+    REQUIRE(t.remove(30));
+    REQUIRE(t.find(30) == nullptr);
+    CHECK_EQ(in_order_ids(t), (std::vector<std::uint64_t>{40, 50, 60, 70, 80}));
+    CHECK_EQ(t.size(), std::size_t{5});
+
+    REQUIRE(t.remove(70));
+    REQUIRE(t.find(70) == nullptr);
+    CHECK_EQ(in_order_ids(t), (std::vector<std::uint64_t>{40, 50, 60, 80}));
+    CHECK_EQ(t.size(), std::size_t{4});
+
+    REQUIRE(t.remove(50));
+    REQUIRE(t.find(50) == nullptr);
+    CHECK_EQ(in_order_ids(t), (std::vector<std::uint64_t>{40, 60, 80}));
+    CHECK_EQ(t.size(), std::size_t{3});
 }
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

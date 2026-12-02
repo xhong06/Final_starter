@@ -686,5 +686,45 @@ TEST(pol_allowlist) {
     CHECK(!d.reason.empty());
 }
 
+TEST(pol_patterns) {
+    ArgumentPatternPolicy app({";", "rm -rf", "sudo"});
+    CommandRequest req;
+    req.program = "cat";
+    req.args = {"a;" , "rm", "b"};
+    Decision d = app.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Deny);
+    CHECK_EQ(d.policy, std::string("patterns"));
+    CHECK(!d.reason.empty());
+
+    req.program = "rm";
+    req.args = {"-rf", "/"};
+    d = app.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Deny);
+    CHECK_EQ(d.policy, std::string("patterns"));
+    CHECK(!d.reason.empty());
+    
+    req.program = "sudo";
+    req.args = {"ls"};
+    d = app.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Deny);
+    CHECK_EQ(d.policy, std::string("patterns"));
+    CHECK(!d.reason.empty());
+
+    req.program = "ls";
+    req.args = {"-l"};
+    d = app.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Allow);
+    CHECK_EQ(d.policy, std::string("patterns"));
+    CHECK(!d.reason.empty());
+
+    ArgumentPatternPolicy app2({"", ";"});
+    req.program = "ls";
+    req.args = {"-l"};
+    d = app2.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Allow);
+    CHECK_EQ(d.policy, std::string("patterns"));
+    CHECK(!d.reason.empty());
+}
+
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

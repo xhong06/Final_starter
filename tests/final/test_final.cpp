@@ -841,4 +841,26 @@ TEST(pol_chain_precedence) {
     CHECK_EQ(allow2_ptr->calls, 0);
 }
 
+TEST(pol_chain_nested) {
+    PolicyChain outer;
+    auto inner = std::make_unique<PolicyChain>();
+    inner->add(std::make_unique<AllowlistPolicy>(std::vector<std::string>{"ls"}));
+    CommandRequest req;
+    REQUIRE(outer.add(std::move(inner)));
+    req.program = "rm";
+    req.args = {};
+    Decision d = outer.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Deny);
+    CHECK_EQ(d.policy, std::string("allowlist"));
+    CHECK(!d.reason.empty());
+
+    req.program = "ls";
+    req.args = {};
+    d = outer.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Allow);
+    CHECK_EQ(d.policy, std::string("chain"));
+    CHECK(!d.reason.empty());
+    
+}
+
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

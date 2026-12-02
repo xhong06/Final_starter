@@ -20,7 +20,7 @@ struct CommandRequest {
         for (const std::string& a : args) s += " " + a;
         return s;
     }
-};
+}; 
 
 struct Decision {
     // Ordered from least to most restrictive, so "most restrictive wins" is

@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <memory>
 #include <vector>
-
+ 
 class PolicyChain : public Policy {
 public:
     // Appends a child; children are evaluated in the order added.

@@ -772,4 +772,73 @@ TEST(pol_rate_limit_sliding) {
     CHECK(p2.tracked() == 0u);
 }
 
+TEST(pol_chain_basics) {
+    PolicyChain chain;
+    CommandRequest req;
+    req.program = "git";
+    Decision d = chain.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Deny);
+    CHECK_EQ(d.policy, std::string("chain"));
+
+    PolicyChain chain2;
+    CHECK(!chain2.add(nullptr));
+    CHECK_EQ(chain2.size(), 0u);
+
+    PolicyChain chain3;
+    auto allow = std::make_unique<FixedPolicy>(Decision::Kind::Allow, "ok");
+    auto allow2 = std::make_unique<FixedPolicy>(Decision::Kind::Allow, "ok");
+    REQUIRE(chain3.add(std::move(allow)));
+    REQUIRE(chain3.add(std::move(allow2)));
+    d = chain3.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Allow);
+    CHECK_EQ(d.policy, std::string("chain"));
+}
+
+TEST(pol_chain_precedence) {
+    auto ask1 = std::make_unique<FixedPolicy>(Decision::Kind::Ask, "ask1");
+    auto ask2 = std::make_unique<FixedPolicy>(Decision::Kind::Ask, "ask2");
+    PolicyChain chain;
+    REQUIRE(chain.add(std::make_unique<FixedPolicy>(Decision::Kind::Allow, "ok")));
+    REQUIRE(chain.add(std::move(ask1)));
+    REQUIRE(chain.add(std::move(ask2)));
+    CommandRequest req;
+    req.program = "git";
+    Decision d = chain.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Ask);
+    CHECK_EQ(d.policy, std::string("ask1"));
+
+    PolicyChain chain2;
+    auto deny = std::make_unique<FixedPolicy>(Decision::Kind::Deny, "no");
+    auto after = std::make_unique<FixedPolicy>(Decision::Kind::Allow, "after");
+    FixedPolicy* after_ptr = after.get();   // still valid: the chain owns it now
+    REQUIRE(chain2.add(std::move(deny)));
+    REQUIRE(chain2.add(std::move(after)));
+    d = chain2.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Deny);
+    CHECK_EQ(d.policy, std::string("no"));
+    CHECK_EQ(after_ptr->calls, 0);     // never evaluated: the chain stopped at the Deny
+
+    PolicyChain chain3;
+    auto ask = std::make_unique<FixedPolicy>(Decision::Kind::Ask, "ask");
+    auto deny2 = std::make_unique<FixedPolicy>(Decision::Kind::Deny, "no");
+    REQUIRE(chain3.add(std::move(ask)));
+    REQUIRE(chain3.add(std::move(deny2)));
+    d = chain3.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Deny);
+    CHECK_EQ(d.policy, std::string("no"));
+
+    PolicyChain chain4;
+    auto allow = std::make_unique<FixedPolicy>(Decision::Kind::Allow, "ok");
+    auto deny3 = std::make_unique<FixedPolicy>(Decision::Kind::Deny, "no");
+    auto allow2 = std::make_unique<FixedPolicy>(Decision::Kind::Allow, "ok");
+    FixedPolicy* allow2_ptr = allow2.get();
+    REQUIRE(chain4.add(std::move(allow)));
+    REQUIRE(chain4.add(std::move(deny3)));
+    REQUIRE(chain4.add(std::move(allow2)));
+    d = chain4.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Deny);
+    CHECK_EQ(d.policy, std::string("no"));
+    CHECK_EQ(allow2_ptr->calls, 0);
+}
+
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

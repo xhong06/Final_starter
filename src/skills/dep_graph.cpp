@@ -28,21 +28,17 @@ bool DepGraph::add_edge(const std::string& from, const std::string& to) {
 }
 
 bool DepGraph::has_node(const std::string& name) const {
-    // TODO
-    (void)name;
-    return false;
+    if(adj_.find(name) != adj_.end()) return true;
+    else return false;
 }
 
-std::size_t DepGraph::node_count() const noexcept {
-    // TODO
-    return 0;
-}
+std::size_t DepGraph::node_count() const noexcept {return adj_.size();}
 
 const std::vector<std::string>& DepGraph::requirements(const std::string& name) const {
     // TODO: return the stored list; for an unknown name return a reference
     // to an empty vector that outlives the call (e.g. a function-local
     // static const).
-    (void)name;
+    if(adj_.find(name) != adj_.end()) return adj_.at(name);
     static const std::vector<std::string> kNone;
     return kNone;
 }
@@ -63,8 +59,55 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
     //  * Order of checks for each edge: missing node, then gray (cycle),
     //    then white (visit). Black: skip, that is not a cycle.
     //  * Separators are exactly " -> " (space, dash, greater-than, space).
-    (void)root;
-    (void)out;
+    typedef enum {WHITE, GRAY, BLACK} Color;
+    
+    std::unordered_map<std::string, Color> colors;
+    std::vector<std::string> path;
+    
+
+
+    if(adj_.find(root) == adj_.end()) {
+        *error = "unknown: " + root;
+        return false;
+    }
+
+    colors[root] = GRAY;
+    path.push_back(root);
+
+    for(const auto& requirement : adj_.at(root)) {
+        if(adj_.find(requirement) == adj_.end()) {
+            *error = "missing: " + requirement + " (required by " + root + ")";
+            return false;
+        }
+
+        if(colors[requirement] == GRAY) {
+            // We found a cycle. Build the cycle path from the current path.
+            std::string cycle = "cycle: ";
+            for (auto p : path) {
+                if(p == requirement) {
+                    cycle += p;
+                    cycle += " -> ";
+                    break;
+                }
+            }
+            *error = cycle + requirement;
+            return false;
+        }
+
+        if(colors[requirement] == WHITE) {
+            if(!order_from(requirement, out, error)) {
+                return false;
+            }
+        }
+
+        if(colors[requirement] == BLACK) {
+            continue; // requirement was already processed previously; therefore, skip
+        }
+    }
+
+
+
+
     *error = "not implemented";
     return false;
 }

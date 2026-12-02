@@ -1,6 +1,12 @@
 // src/skills/dep_graph.cpp — YOU IMPLEMENT. Spec §6.2.
 
 #include "skills/dep_graph.h"
+#include <cstddef>
+#include <string>
+#include <unordered_map>
+#include <vector>
+#include <unordered_set>
+#include <queue>
 
 bool DepGraph::add_node(const std::string& name) {
     if(adj_.find(name) != adj_.end()) {
@@ -123,6 +129,31 @@ std::vector<std::string> DepGraph::dependents(const std::string& name) const {
     //    name alone loses the nearest-first order.
     //  * std::queue<std::pair<std::string, int>> (node, distance) works, or
     //    process one level (a vector) at a time.
-    (void)name;
+    
+    std::unordered_map<std::string, std::vector<std::string>> reverse_edges;
+    for(const auto& pair : adj_) {
+        const std::string& from = pair.first;
+        for(const auto& to : pair.second) {
+            reverse_edges[to].push_back(from);
+        }
+    }
+
+    std::queue<std::string> q_list;
+    std::unordered_set<std::string> visited;
+    std::unordered_map<std::string, int> dist_map;
+    q_list.push(name);
+    visited.insert(name);
+    dist_map[name] = 0;
+
+    while(!q_list.empty()) {
+        const std::string& current = q_list.front();
+        q_list.pop();
+        for(const auto& dependent : reverse_edges[current]) {
+            if(visited.find(dependent) != visited.end()) {
+                continue;
+            }
+        }
+    }
+
     return {};
 }

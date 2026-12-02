@@ -80,5 +80,5 @@ private:
     // (or write it as a free function in an anonymous namespace in the .cpp).
 
     std::unordered_map<std::string, std::vector<std::string>> adj_; // adjacency list for the graph
-    
+    std::unordered_map<std::string, std::vector<std::string>> reverse; // adjacency list for the reversed graph
 };

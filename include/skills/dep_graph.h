@@ -81,4 +81,52 @@ private:
 
     std::unordered_map<std::string, std::vector<std::string>> adj_; // adjacency list for the graph
     std::unordered_map<std::string, std::vector<std::string>> reverse; // adjacency list for the reversed graph
+    
+    bool visit(const std::string& node, std::unordered_map<std::string, int>& color,
+               std::vector<std::string>& path, std::vector<std::string>* out,
+               std::string* error) const {
+                enum {WHITE, GRAY, BLACK};
+                bool found = false;
+                color[node] = GRAY;
+                path.push_back(node);
+
+                for(const auto& requirement : adj_.at(node)) {
+                    if(adj_.find(requirement) == adj_.end()) {
+                        *error = "missing: " + requirement + " (required by " + node + ")";
+                        return false;
+                    }
+
+                    if(color[requirement] == GRAY) {
+                        // We found a cycle. Build the cycle path from the current path.
+                        std::string cycle = "cycle: ";
+                        for (const auto& p : path) {
+                            if(p == requirement) {
+                                found = true;
+                            }
+                            if(found) {
+                                cycle += p;
+                                cycle += " -> ";
+                            }
+                        }
+                        cycle += requirement;
+                        *error = cycle;
+                        return false;
+                    }
+
+                    if(color[requirement] == WHITE) {
+                        if(!visit(requirement, color, path, out, error)) {
+                            return false;
+                        }
+                    }
+
+                    if(color[requirement] == BLACK) {
+                        continue; // requirement was already processed previously; therefore, skip
+                    }
+                }
+
+                color[node] = BLACK;
+                out->push_back(node);
+                path.pop_back();
+                return true;
+    }
 };

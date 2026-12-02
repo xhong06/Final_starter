@@ -66,57 +66,18 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
     //  * Order of checks for each edge: missing node, then gray (cycle),
     //    then white (visit). Black: skip, that is not a cycle.
     //  * Separators are exactly " -> " (space, dash, greater-than, space).
-    typedef enum {WHITE, GRAY, BLACK} Color;
     
-    std::unordered_map<std::string, Color> colors;
+    std::unordered_map<std::string, int> colors;
     std::vector<std::string> path;
-    
-
 
     if(adj_.find(root) == adj_.end()) {
         *error = "unknown: " + root;
         return false;
     }
 
-    colors[root] = GRAY;
-    path.push_back(root);
+    out->clear();
 
-    for(const auto& requirement : adj_.at(root)) {
-        if(adj_.find(requirement) == adj_.end()) {
-            *error = "missing: " + requirement + " (required by " + root + ")";
-            return false;
-        }
-
-        if(colors[requirement] == GRAY) {
-            // We found a cycle. Build the cycle path from the current path.
-            std::string cycle = "cycle: ";
-            for (auto p : path) {
-                if(p == requirement) {
-                    cycle += p;
-                    cycle += " -> ";
-                    break;
-                }
-            }
-            *error = cycle + requirement;
-            return false;
-        }
-
-        if(colors[requirement] == WHITE) {
-            if(!order_from(requirement, out, error)) {
-                return false;
-            }
-        }
-
-        if(colors[requirement] == BLACK) {
-            continue; // requirement was already processed previously; therefore, skip
-        }
-    }
-
-    colors[root] = BLACK;
-    out->push_back(root);
-    path.pop_back();
-
-    return true;
+    return visit(root, colors, path, out, error);
 
 }
 

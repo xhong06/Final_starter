@@ -726,5 +726,50 @@ TEST(pol_patterns) {
     CHECK(!d.reason.empty());
 }
 
+TEST(pol_confirm) {
+    ConfirmPolicy cp({"git", "make"});
+    CommandRequest req;
+    req.program = "git";
+    req.args = {"status"};
+    Decision d = cp.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Ask);
+    CHECK_EQ(d.policy, std::string("confirm"));
+    CHECK(!d.reason.empty());
+
+    req.program = "ls";
+    req.args = {};
+    d = cp.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Allow);
+    CHECK_EQ(d.policy, std::string("confirm"));
+    CHECK(!d.reason.empty());
+}
+
+TEST(pol_rate_limit_sliding) {
+    ManualClock clock(0);
+    RateLimitPolicy p(2, 10.0, clock);   // at most 2 per 10 s
+    CommandRequest req;
+    req.program = "ls";
+    CHECK(p.evaluate(req).kind == Decision::Kind::Allow);   // t = 0
+    CHECK(p.tracked() == 1u);
+    clock.advance(3);
+    CHECK(p.evaluate(req).kind == Decision::Kind::Allow);   // t = 3
+    CHECK(p.tracked() == 2u);
+    clock.advance(2);
+    CHECK(p.evaluate(req).kind == Decision::Kind::Deny);    // t = 5
+    CHECK(p.tracked() == 2u);
+    clock.advance(5);
+    CHECK(p.evaluate(req).kind == Decision::Kind::Allow);   // t = 10
+    CHECK(p.tracked() == 2u);
+    clock.advance(2);
+    CHECK(p.evaluate(req).kind == Decision::Kind::Deny);   // t = 12
+    CHECK(p.tracked() == 2u);
+    clock.advance(1);
+    CHECK(p.evaluate(req).kind == Decision::Kind::Allow);   // t = 13
+    CHECK(p.tracked() == 2u);
+
+    RateLimitPolicy p2(0, 10.0, clock);
+    CHECK(p2.evaluate(req).kind == Decision::Kind::Deny);   // t = 0
+    CHECK(p2.tracked() == 0u);
+}
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

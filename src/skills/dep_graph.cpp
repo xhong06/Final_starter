@@ -3,16 +3,28 @@
 #include "skills/dep_graph.h"
 
 bool DepGraph::add_node(const std::string& name) {
-    // TODO
-    (void)name;
-    return false;
+    if(adj_.find(name) != adj_.end()) {
+        return false;
+    } else {
+        adj_[name] = std::vector<std::string>();
+        return true;
+    }
 }
 
 bool DepGraph::add_edge(const std::string& from, const std::string& to) {
-    // TODO
-    (void)from;
-    (void)to;
-    return false;
+    auto it = adj_.find(from);
+    if(it == adj_.end()) {
+        return false;
+    } else {
+        auto& edges_list = it->second;
+        for(const auto& edge : edges_list) {
+            if(edge == to) {
+                return false; // preventing duplicate edges
+            }
+        }
+        edges_list.push_back(to);
+        return true;
+    }
 }
 
 bool DepGraph::has_node(const std::string& name) const {

@@ -17,7 +17,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
-
+ 
 class DepGraph {
 public:
     // Adds a node. Returns false if it already exists.
@@ -78,4 +78,7 @@ private:
     //            std::vector<std::string>& path, std::vector<std::string>* out,
     //            std::string* error) const;
     // (or write it as a free function in an anonymous namespace in the .cpp).
+
+    std::unordered_map<std::string, std::vector<std::string>> adj_; // adjacency list for the graph
+    
 };

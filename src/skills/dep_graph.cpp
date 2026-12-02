@@ -105,11 +105,12 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
         }
     }
 
+    colors[root] = BLACK;
+    out->push_back(root);
+    path.pop_back();
 
+    return true;
 
-
-    *error = "not implemented";
-    return false;
 }
 
 std::vector<std::string> DepGraph::dependents(const std::string& name) const {

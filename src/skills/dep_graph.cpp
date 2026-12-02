@@ -7,6 +7,7 @@
 #include <vector>
 #include <unordered_set>
 #include <queue>
+#include <algorithm>
 
 bool DepGraph::add_node(const std::string& name) {
     if(adj_.find(name) != adj_.end()) {
@@ -141,19 +142,33 @@ std::vector<std::string> DepGraph::dependents(const std::string& name) const {
     std::queue<std::string> q_list;
     std::unordered_set<std::string> visited;
     std::unordered_map<std::string, int> dist_map;
+    std::vector<std::string> result;
     q_list.push(name);
     visited.insert(name);
     dist_map[name] = 0;
 
     while(!q_list.empty()) {
-        const std::string& current = q_list.front();
+        std::string current = q_list.front();
         q_list.pop();
         for(const auto& dependent : reverse_edges[current]) {
             if(visited.find(dependent) != visited.end()) {
                 continue;
+            } else {
+                visited.insert(dependent);
+                dist_map[dependent] = dist_map[current] + 1;
+                q_list.push(dependent);
+                result.push_back(dependent);
             }
         }
     }
 
-    return {};
+    std::sort(result.begin(), result.end(), [&](const std::string& a, const std::string& b) {
+        if(dist_map[a] != dist_map[b]) { // If the distances of the nodes are different,
+            return dist_map[a] < dist_map[b]; // sort by distance: nearest first
+        } else { // If the distances are the same,
+            return a < b; // sort alphabetically
+        }
+    });
+
+    return result;
 }

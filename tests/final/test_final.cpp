@@ -657,4 +657,34 @@ TEST(ctx_edge_cases) {
     
 }
 
+//========================================
+// MORE CONTEXT TESTS
+//========================================
+
+TEST(pol_allowlist) {
+    AllowlistPolicy allowlist({"ls", "cat"});
+    CommandRequest req;
+    req.program = "ls";
+    req.args = {"-l"};
+    Decision d = allowlist.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Allow);
+    CHECK_EQ(d.policy, std::string("allowlist"));
+    CHECK(!d.reason.empty());
+
+    req.program = "rm";
+    req.args = {"-rf", "/"};
+    d = allowlist.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Deny);
+    CHECK_EQ(d.policy, std::string("allowlist"));
+    CHECK(!d.reason.empty());
+    
+    req.program = "lsx";
+    req.args = {};
+    d = allowlist.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Deny);
+    CHECK_EQ(d.policy, std::string("allowlist"));
+    CHECK(!d.reason.empty());
+}
+
+
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

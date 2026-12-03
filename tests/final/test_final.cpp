@@ -1000,7 +1000,7 @@ TEST(index_postings_once) {
     ix.add(0, "table table format");
     REQUIRE(ix.postings("table") != nullptr);
     CHECK_EQ(*ix.postings("table"), (std::vector<std::size_t>{0}));
-    CHECK_EQ(ix.postings("nope"), (nullptr));
+    CHECK(ix.postings("nope") == nullptr);
     CHECK_EQ(ix.word_count(), std::size_t{2});
 }
 
@@ -1012,6 +1012,48 @@ TEST(index_empty_cases) {
     ix.add(3, "unrelated");
     CHECK_EQ(ix.search("", 10), (std::vector<std::size_t>{}));
     CHECK_EQ(ix.search("format table", 0), (std::vector<std::size_t>{}));
+   CHECK(ix.search("zebra giraffe", 10).empty());
+}
+
+TEST(index_timing_vs_linear) {
+    std::mt19937 rng(42);
+    std::uniform_int_distribution<int> word(0, 499);
+    auto random_word = [&]() { return "w" + std::to_string(word(rng)); };
+
+    // 100 two-word queries, each one is made once and then reused for every size
+    std::vector<std::string> queries;
+    for (int q = 0; q < 100; ++q) queries.push_back(random_word() + " " + random_word());
+
+    for (std::size_t n : {std::size_t{100}, std::size_t{1000}, std::size_t{5000}}) {
+        // build n documents of 10 words each, and index them
+        std::vector<std::string> docs;
+        SkillIndex ix;
+        for (std::size_t d = 0; d < n; ++d) {
+            std::string text;
+            for (int w = 0; w < 10; ++w) text += random_word() + " ";
+            docs.push_back(text);
+            ix.add(d, text);
+        }
+
+        // time the index searches on the same queries
+        std::vector<std::vector<std::size_t>> fast;
+        auto t0 = std::chrono::steady_clock::now();
+        for (const auto& q : queries) fast.push_back(ix.search(q, 5));
+        auto t1 = std::chrono::steady_clock::now();
+
+        // time the linear scan on the same queries
+        std::vector<std::vector<std::size_t>> slow;
+        auto t2 = std::chrono::steady_clock::now();
+        for (const auto& q : queries) slow.push_back(linear_search(docs, q, 5));   //
+        auto t3 = std::chrono::steady_clock::now();
+
+        double index_ms  = std::chrono::duration<double, std::milli>(t1 - t0).count() / queries.size();
+        double linear_ms = std::chrono::duration<double, std::milli>(t3 - t2).count() / queries.size();
+        std::cout << n << " docs: index " << index_ms << " ms/query, linear "
+                  << linear_ms << " ms/query, speedup " << linear_ms / index_ms << "x\n";
+
+        CHECK_EQ(fast, slow);   // both must rank identically
+    }
 }
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

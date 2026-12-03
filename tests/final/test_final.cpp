@@ -991,4 +991,27 @@ TEST(graph_dependents_order) {
     CHECK(g2.dependents("nothing").empty());
 }
 
+//========================================
+// MORE INDEX TESTS
+//========================================
+
+TEST(index_postings_once) {
+    SkillIndex ix;
+    ix.add(0, "table table format");
+    REQUIRE(ix.postings("table") != nullptr);
+    CHECK_EQ(*ix.postings("table"), (std::vector<std::size_t>{0}));
+    CHECK_EQ(ix.postings("nope"), (nullptr));
+    CHECK_EQ(ix.word_count(), std::size_t{2});
+}
+
+TEST(index_empty_cases) {
+    SkillIndex ix;
+    ix.add(0, "format numbers");
+    ix.add(1, "csv report with table and numbers");
+    ix.add(2, "table format");
+    ix.add(3, "unrelated");
+    CHECK_EQ(ix.search("", 10), (std::vector<std::size_t>{}));
+    CHECK_EQ(ix.search("format table", 0), (std::vector<std::size_t>{}));
+}
+
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

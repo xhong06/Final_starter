@@ -8,7 +8,7 @@
 //
 // std::unordered_map and std::vector are allowed (and expected). Ranking
 // must use YOUR top_k() from util/min_heap.h, not a sort of all matches.
-
+ 
 #pragma once
 #include <cstddef>
 #include <string>
@@ -41,6 +41,7 @@ public:
 private:
     // ===== YOUR REPRESENTATION GOES HERE =====
     std::unordered_map<std::string, std::vector<std::size_t>> postings_;
+    // std::unordered_map<std::string, std::vector<std::size_t>> doc_ids_;
 };
 
 // PROVIDED (src/skills/skill_index_linear.cpp). The same ranking computed by

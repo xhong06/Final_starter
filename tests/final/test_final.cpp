@@ -174,6 +174,15 @@ TEST(pol_chain_first_deny_stops_first_ask_wins) {
 // Skills — 2 examples
 // =========================================================================
 
+// Graph helper function
+static DepGraph make_graph(const std::vector<std::string>& nodes,
+                           const std::vector<std::pair<std::string, std::string>>& edges) {
+    DepGraph g;
+    for (const auto& n : nodes) g.add_node(n);
+    for (const auto& e : edges) g.add_edge(e.first, e.second);
+    return g;
+}
+
 // Example 7 (graph): post-order load order, and a cycle message that lists
 // only the nodes still on the DFS path (b is already finished).
 TEST(graph_order_and_cycle_message) {
@@ -861,6 +870,125 @@ TEST(pol_chain_nested) {
     CHECK_EQ(d.policy, std::string("chain"));
     CHECK(!d.reason.empty());
     
+}
+
+//========================================
+// MORE GRAPH TESTS
+//========================================
+
+TEST(graph_order_success) {
+    DepGraph g;
+    g = make_graph({"a", "b", "c", "d"}, {
+        {"a", "b"},
+        {"b", "c"},
+    });
+    std::vector<std::string> order;
+    std::string error;
+    REQUIRE(g.order_from("a", &order, &error));
+    CHECK_EQ(order, (std::vector<std::string>{"c", "b", "a"}));
+
+    DepGraph g1;
+    g1 = make_graph({"a", "b", "c", "d"}, {
+        {"a", "b"},
+        {"a", "c"},
+        {"b", "d"},
+        {"c", "d"}
+    });
+    std::vector<std::string> order1;
+    std::string error1;
+    REQUIRE(g1.order_from("a", &order1, &error1));
+    CHECK_EQ(order1, (std::vector<std::string>{"d", "b", "c", "a"}));
+
+    DepGraph g2;
+    g2 = make_graph({"a", "b", "c", "d"}, {});
+    std::vector<std::string> order2;
+    std::string error2;
+    REQUIRE(g2.order_from("a", &order2, &error2));
+    CHECK_EQ(order2, (std::vector<std::string>{"a"}));
+
+}
+
+TEST(graph_errors_exact) {
+    DepGraph g;
+    g = make_graph({"a"}, {
+        {"a", "a"}
+    });
+    std::vector<std::string> order;
+    std::string error;
+    CHECK(!g.order_from("a", &order, &error));
+    CHECK_EQ(error, std::string("cycle: a -> a"));
+
+    DepGraph g1;
+    g1 = make_graph({"a", "b", "c"}, {
+        {"a", "b"},
+        {"b", "c"},
+        {"c", "a"}
+    });
+    std::vector<std::string> order1;
+    std::string error1;
+    CHECK(!g1.order_from("a", &order1, &error1));
+    CHECK_EQ(error1, std::string("cycle: a -> b -> c -> a"));
+
+    DepGraph g2;
+    g2 = make_graph({"a", "b", "c"}, {
+        {"a", "b"},
+        {"b", "c"},
+        {"c", "b"}
+    });
+    std::vector<std::string> order2;
+    std::string error2;
+    CHECK(!g2.order_from("a", &order2, &error2));
+    CHECK_EQ(error2, std::string("cycle: b -> c -> b"));
+
+    DepGraph g3;
+    g3 = make_graph({"a", "b", "c"}, {
+        {"a", "b"},
+        {"a", "c"},
+        {"c", "a"}
+    });
+    std::vector<std::string> order3;
+    std::string error3;
+    CHECK(!g3.order_from("a", &order3, &error3));
+    CHECK_EQ(error3, std::string("cycle: a -> c -> a"));
+
+    CHECK(!g3.order_from("zzz", &order3, &error3));
+    CHECK_EQ(error3, std::string("unknown: zzz"));
+
+    DepGraph g4;
+    g4 = make_graph({"a", "b"}, {
+        {"a", "b"},
+        {"b", "gone"},
+    });
+    std::vector<std::string> order4;
+    std::string error4;
+    CHECK(!g4.order_from("a", &order4, &error4));
+    CHECK_EQ(error4, std::string("missing: gone (required by b)"));
+}
+
+TEST(graph_dependents_order) {
+    DepGraph g;
+    g = make_graph({"a", "b", "c", "d"}, {
+        {"a", "b"},
+        {"a", "c"},
+        {"b", "d"},
+        {"c", "d"}
+    });
+    CHECK_EQ(g.dependents("d"), (std::vector<std::string>{"b", "c", "a"}));
+
+    DepGraph g1;
+    g1 = make_graph({"a", "b"}, {
+        {"a", "b"},
+        {"b", "a"}
+    });
+    CHECK_EQ(g1.dependents("a"), (std::vector<std::string>{"b"}));
+
+    DepGraph g2;
+    g2 = make_graph({"a", "b"}, {
+        {"a", "b"},
+        {"b", "gone"}
+    });
+    CHECK_EQ(g2.dependents("gone"), (std::vector<std::string>{"b", "a"}));
+    CHECK(g2.dependents("nothing").empty());
 }
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
